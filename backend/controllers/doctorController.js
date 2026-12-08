@@ -1,11 +1,33 @@
+const NodeCache = require("node-cache");
+
+const doctorCache = new NodeCache({ stdTTL: 60 });
 const Doctor = require("../models/Doctor");
 
-exports.getDoctors = async (req, res, next) => {
+const getDoctors = async (req, res, next) => {
   try {
+    const cachedDoctors = doctorCache.get("doctors");
+
+    if (cachedDoctors) {
+      res.set("X-Cache", "HIT");
+
+      return res.status(200).json({
+        success: true,
+        doctors: cachedDoctors,
+      });
+    }
+
     const doctors = await Doctor.find();
-    res.json({ success: true, doctors });
-  } catch (err) {
-    next(err);
+
+    doctorCache.set("doctors", doctors);
+
+    res.set("X-Cache", "MISS");
+
+    res.status(200).json({
+      success: true,
+      doctors,
+    });
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -23,9 +45,12 @@ exports.updateDoctor = async (req, res, next) => {
         message: "Doctor not found",
       });
     }
+    doctorCache.del("doctors");
 
     res.json({ success: true, doctor });
   } catch (err) {
     next(err);
   }
 };
+
+exports.getDoctors = getDoctors;

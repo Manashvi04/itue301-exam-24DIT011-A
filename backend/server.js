@@ -8,6 +8,7 @@ const cors = require("cors");
 const connectDB = require("./config/db");
 const requestLogger = require("./middleware/requestLogger");
 const errorHandler = require("./middleware/errorHandler");
+require("./listeners/reminderListener");
 
 const app = express();
 
